@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NDA FocusFlow - Study Tracker</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+font-family:'Plus Jakarta Sans',sans-serif;
+background:#020617;
+color:white;
+padding:1rem
+}
+.section{
+margin-bottom:2rem;
+padding:1rem;
+border:1px solid #334155;
+border-radius:.5rem
+}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #334155;padding:.5rem}
+.red{background:#ef4444}
+.yellow{background:#eab308}
+.green{background:#22c55e}
+</style>
+</head>
+
+<body>
+
+<h1 class="text-2xl font-bold mb-4">NDA FocusFlow – Study Tracker</h1>
+<div id="live-clock" class="mb-4"></div>
+
+<!-- Pomodoro -->
+<div class="section">
+<h2 class="text-xl font-semibold">Pomodoro Timer</h2>
+<div id="timer-display" class="text-3xl">25:00</div>
+<button id="start-timer" class="bg-blue-500 px-4 py-2 rounded">Start</button>
+<button id="pause-timer" class="bg-yellow-500 px-4 py-2 rounded">Pause</button>
+<button id="reset-timer" class="bg-red-500 px-4 py-2 rounded">Reset</button>
+</div>
+
+<!-- Daily Plan -->
+<div class="section">
+<h2 class="text-xl font-semibold">Daily Plan</h2>
+<form id="daily-form">
+<input type="date" id="daily-date" required>
+<input type="text" id="daily-topic" placeholder="Topic" required>
+<input type="number" id="daily-studied" placeholder="Hours" step="0.5" required>
+<button class="bg-green-500 px-3 py-1 rounded">Add</button>
+</form>
+
+<table id="daily-table">
+<thead><tr><th>Date</th><th>Topic</th><th>Hours</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- Study Tracker -->
+<div class="section">
+<h2 class="text-xl font-semibold">Study Tracker</h2>
+<form id="study-form">
+<input type="date" id="study-date" required>
+<input type="text" id="study-topic" placeholder="Topic" required>
+<input type="number" id="study-hours" step="0.5" required>
+<select id="study-strength">
+<option value="red">Weak</option>
+<option value="yellow">Average</option>
+<option value="green">Strong</option>
+</select>
+<button class="bg-green-500 px-3 py-1 rounded">Add</button>
+</form>
+
+<table id="study-table">
+<thead><tr><th>Date</th><th>Topic</th><th>Hours</th><th>Status</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<div class="section">
+<div id="streak-counter">Streak: 0 days</div>
+<div id="progress-bar">Weekly Hours: 0/35</div>
+</div>
+
+<script>
+/* CLOCK */
+function clock(){
+const n=new Date()
+document.getElementById("live-clock").innerText=
+`${n.toLocaleTimeString()} | ${n.toDateString()}`
+}
+setInterval(clock,1000);clock()
+
+/* TIMER */
+let t=1500,i
+function updateTimer(){
+let m=Math.floor(t/60),s=t%60
+document.getElementById("timer-display").innerText=
+`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`
+}
+document.getElementById("start-timer").onclick=()=>{
+if(!i)i=setInterval(()=>{if(t>0)t--;updateTimer()},1000)
+}
+document.getElementById("pause-timer").onclick=()=>{clearInterval(i);i=null}
+document.getElementById("reset-timer").onclick=()=>{t=1500;updateTimer()}
+
+/* STORAGE */
+const D=JSON.parse(localStorage.getItem("daily"))||[]
+const S=JSON.parse(localStorage.getItem("study"))||[]
+
+function save(){localStorage.setItem("daily",JSON.stringify(D));
+localStorage.setItem("study",JSON.stringify(S))}
+
+/* DAILY */
+const dbody=document.querySelector("#daily-table tbody")
+function renderDaily(){
+dbody.innerHTML=""
+D.forEach(e=>{
+dbody.innerHTML+=
+`<tr><td>${e.d}</td><td>${e.t}</td><td>${e.h}</td></tr>`
+})
+}
+document.getElementById("daily-form").onsubmit=e=>{
+e.preventDefault()
+D.push({
+d:daily-date.value,
+t:daily-topic.value,
+h:daily-studied.value
+})
+save();renderDaily();updateProgress()
+e.target.reset()
+}
+renderDaily()
+
+/* STUDY */
+const sbody=document.querySelector("#study-table tbody")
+function renderStudy(){
+sbody.innerHTML=""
+S.forEach(e=>{
+sbody.innerHTML+=
+`<tr class="${e.s}">
+<td>${e.d}</td><td>${e.t}</td><td>${e.h}</td><td>${e.s}</td>
+</tr>`
+})
+}
+document.getElementById("study-form").onsubmit=e=>{
+e.preventDefault()
+S.push({
+d:study-date.value,
+t:study-topic.value,
+h:study-hours.value,
+s:study-strength.value
+})
+save();renderStudy();updateProgress()
+e.target.reset()
+}
+renderStudy()
+
+/* PROGRESS + STREAK */
+function updateProgress(){
+let h=S.reduce((a,b)=>a+Number(b.h),0)
+document.getElementById("progress-bar").innerText=
+`Weekly Hours: ${h}/35`
+}
+updateProgress()
+</script>
+
+</body>
+</html>
